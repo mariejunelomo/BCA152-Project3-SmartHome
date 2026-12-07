@@ -4,6 +4,8 @@
 #include "freertos/queue.h"
 #include "esp_log.h"
 #include "sensors.h"
+#include "wifi.h"
+#include "timesync.h"
 
 static const char *TAG = "main";
 static const char *ROOM_NAMES[] = {"kitchen", "bathroom", "bedroom", "livingroom"};
@@ -33,9 +35,11 @@ static void network_task(void *arg)
 
     while (1) {
         if (xQueueReceive(reading_queue, &reading, portMAX_DELAY) == pdTRUE) {
-            ESP_LOGI(TAG, "[%s] t=%.1fC h=%.1f%% motion=%d light=%d",
+            ESP_LOGI(TAG, "[%s] t=%.1fC h=%.1f%% motion=%d light=%d wifi=%d time_ok=%d epoch_ms=%lld",
                      ROOM_NAMES[reading.room], reading.temperature_c,
-                     reading.humidity_pct, reading.motion, reading.light_level);
+                     reading.humidity_pct, reading.motion, reading.light_level,
+                     wifi_is_connected(), timesync_is_valid(),
+                     (long long)timesync_now_ms());
         }
     }
 }
@@ -46,6 +50,13 @@ void app_main(void)
     ESP_LOGI(TAG, "Has servo: %d, fake sensors: %d", HAS_SERVO, USE_FAKE_SENSORS);
 
     sensors_init();
+
+    wifi_init_sta();
+    if (wifi_wait_connected(15000)) {
+        timesync_start(10000);
+    } else {
+        ESP_LOGW(TAG, "Wi-Fi not connected yet, will keep retrying in background");
+    }
 
     reading_queue = xQueueCreate(10, sizeof(sensor_reading_t));
     if (reading_queue == NULL) {
