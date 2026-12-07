@@ -61,9 +61,8 @@ void app_main(void)
     sensors_init();
 
     wifi_init_sta();
-    if (wifi_wait_connected(15000)) {
-        timesync_start(10000);
-    } else {
+    timesync_init();
+    if (!wifi_wait_connected(15000)) {
         ESP_LOGW(TAG, "Wi-Fi not connected yet, will keep retrying in background");
     }
 
