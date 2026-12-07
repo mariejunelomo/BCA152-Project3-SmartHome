@@ -1,7 +1,7 @@
 #include <string.h>
 #include "sensors.h"
+#include "timesync.h"
 #include "esp_random.h"
-#include "esp_timer.h"
 
 void sensors_init(void)
 {
@@ -12,7 +12,7 @@ bool sensors_read(sensor_reading_t *out)
 {
     memset(out, 0, sizeof(*out));
     out->room = NODE_ROOM;
-    out->timestamp_ms = esp_timer_get_time() / 1000;
+    out->timestamp_ms = timesync_is_valid() ? timesync_now_ms() : 0;
 
 #if USE_FAKE_SENSORS
     // About 1 in 10 fake reads is rejected, to test the error handling.

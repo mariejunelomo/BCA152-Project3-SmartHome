@@ -6,6 +6,7 @@
 #include "sensors.h"
 #include "wifi.h"
 #include "timesync.h"
+#include "influx.h"
 
 static const char *TAG = "main";
 static const char *ROOM_NAMES[] = {"kitchen", "bathroom", "bedroom", "livingroom"};
@@ -34,12 +35,20 @@ static void network_task(void *arg)
     sensor_reading_t reading;
 
     while (1) {
-        if (xQueueReceive(reading_queue, &reading, portMAX_DELAY) == pdTRUE) {
-            ESP_LOGI(TAG, "[%s] t=%.1fC h=%.1f%% motion=%d light=%d wifi=%d time_ok=%d epoch_ms=%lld",
+        if (xQueueReceive(reading_queue, &reading, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+
+        if (reading.timestamp_ms == 0) {
+            ESP_LOGW(TAG, "Time not synced yet, reading skipped");
+        } else if (!wifi_is_connected()) {
+            ESP_LOGW(TAG, "Wi-Fi down, reading skipped");
+        } else if (influx_write(&reading)) {
+            ESP_LOGI(TAG, "[%s] sent t=%.1fC h=%.1f%% motion=%d light=%d",
                      ROOM_NAMES[reading.room], reading.temperature_c,
-                     reading.humidity_pct, reading.motion, reading.light_level,
-                     wifi_is_connected(), timesync_is_valid(),
-                     (long long)timesync_now_ms());
+                     reading.humidity_pct, reading.motion, reading.light_level);
+        } else {
+            ESP_LOGW(TAG, "[%s] upload failed", ROOM_NAMES[reading.room]);
         }
     }
 }
@@ -58,6 +67,8 @@ void app_main(void)
         ESP_LOGW(TAG, "Wi-Fi not connected yet, will keep retrying in background");
     }
 
+    influx_init();
+
     reading_queue = xQueueCreate(10, sizeof(sensor_reading_t));
     if (reading_queue == NULL) {
         ESP_LOGE(TAG, "Failed to create queue");
@@ -65,5 +76,5 @@ void app_main(void)
     }
 
     xTaskCreate(sensor_task, "sensor_task", 4096, NULL, 5, NULL);
-    xTaskCreate(network_task, "network_task", 4096, NULL, 4, NULL);
+    xTaskCreate(network_task, "network_task", 12288, NULL, 4, NULL);
 }

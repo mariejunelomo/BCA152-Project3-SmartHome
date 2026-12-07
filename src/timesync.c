@@ -8,30 +8,26 @@
 
 static const char *TAG = "timesync";
 
-bool timesync_start(uint32_t timeout_ms)
+static void on_time_synced(struct timeval *tv)
 {
-    setenv("TZ", "PST-8", 1);
-    tzset();
-
-    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
-    if (esp_netif_sntp_init(&cfg) != ESP_OK) {
-        ESP_LOGE(TAG, "SNTP init failed");
-        return false;
-    }
-
-    if (esp_netif_sntp_sync_wait(pdMS_TO_TICKS(timeout_ms)) != ESP_OK) {
-        ESP_LOGW(TAG, "Time sync timed out");
-        return false;
-    }
-
-    time_t now;
-    time(&now);
+    time_t now = tv->tv_sec;
     struct tm t;
     localtime_r(&now, &t);
     char buf[32];
     strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &t);
     ESP_LOGI(TAG, "Time synchronized: %s (Philippine time)", buf);
-    return true;
+}
+
+void timesync_init(void)
+{
+    setenv("TZ", "PST-8", 1);
+    tzset();
+
+    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+    cfg.sync_cb = on_time_synced;
+    if (esp_netif_sntp_init(&cfg) != ESP_OK) {
+        ESP_LOGE(TAG, "SNTP init failed");
+    }
 }
 
 bool timesync_is_valid(void)
