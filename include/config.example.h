@@ -18,3 +18,8 @@
 #define MQTT_USERNAME    ""
 #define MQTT_PASSWORD    ""
 #define MQTT_TOPIC_CMD   "bca152/lomo/smarthome/livingroom/door/cmd"
+
+#define MQTT_BROKER_URI  "mqtts://YOUR_BROKER_ADDRESS:8883"
+#define MQTT_USERNAME    "YOUR_MQTT_USERNAME"
+#define MQTT_PASSWORD    "YOUR_MQTT_PASSWORD"
+#define MQTT_TOPIC_CMD   "bca152/lomo/smarthome/livingroom/door/cmd"
