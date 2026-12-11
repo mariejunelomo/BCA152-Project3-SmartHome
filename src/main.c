@@ -7,6 +7,7 @@
 #include "wifi.h"
 #include "timesync.h"
 #include "influx.h"
+#include "door_mqtt.h"
 
 static const char *TAG = "main";
 static const char *ROOM_NAMES[] = {"kitchen", "bathroom", "bedroom", "livingroom"};
@@ -76,4 +77,8 @@ void app_main(void)
 
     xTaskCreate(sensor_task, "sensor_task", 4096, NULL, 5, NULL);
     xTaskCreate(network_task, "network_task", 12288, NULL, 4, NULL);
+    
+    if (HAS_SERVO) {
+        door_mqtt_start();
+    }
 }

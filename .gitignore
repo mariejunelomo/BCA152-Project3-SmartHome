@@ -5,3 +5,5 @@ include/config.h
 sdkconfig.*
 !sdkconfig.defaults
 build.log
+
+managed_components/
