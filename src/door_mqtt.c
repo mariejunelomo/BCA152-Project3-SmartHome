@@ -6,6 +6,7 @@
 #include "mqtt_client.h"
 #include "config.h"
 #include "door_mqtt.h"
+#include "door_servo.h"
 
 static const char *TAG = "door_mqtt";
 
@@ -38,8 +39,10 @@ static void mqtt_event_handler(void *arg, esp_event_base_t base,
             ESP_LOGW(TAG, "Old retained command ignored");
         } else if (payload_is(event->data, event->data_len, "OPEN")) {
             ESP_LOGI(TAG, "Command received: OPEN");
+            door_servo_set(true);
         } else if (payload_is(event->data, event->data_len, "CLOSE")) {
             ESP_LOGI(TAG, "Command received: CLOSE");
+            door_servo_set(false);
         } else {
             ESP_LOGW(TAG, "Unknown command ignored");
         }
@@ -56,6 +59,8 @@ static void mqtt_event_handler(void *arg, esp_event_base_t base,
 
 void door_mqtt_start(void)
 {
+    door_servo_init();
+
     esp_mqtt_client_config_t cfg = {
         .broker.address.uri = MQTT_BROKER_URI,
         .broker.verification.crt_bundle_attach = esp_crt_bundle_attach,
